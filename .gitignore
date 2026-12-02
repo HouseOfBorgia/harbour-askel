@@ -1,0 +1,11 @@
+*.o
+*.pro.user
+Makefile
+moc_*
+RPMS/
+.sfdk/
+build-*/
+*.qm
+harbour-askel
+!harbour-askel/
+tools/icon-preview.png

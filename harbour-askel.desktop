@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-askel
+Exec=harbour-askel
+Name=Askel
+Name[fi]=Askel
+Comment=Step counter
+
+[X-Sailjail]
+OrganizationName=fi.askel
+ApplicationName=askel
+Permissions=Sensors
