@@ -31,7 +31,7 @@ Page {
             page.kind = 1
             page.offset = diff
         } else {
-            pageStack.push(Qt.resolvedUrl("DayPage.qml"), { dayKey: item.key })
+            app.openPage(Qt.resolvedUrl("DayPage.qml"), { dayKey: item.key })
         }
     }
 

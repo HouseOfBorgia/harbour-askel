@@ -214,7 +214,7 @@ Page {
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Calibrate stride…")
-                onClicked: pageStack.push(Qt.resolvedUrl("CalibrationPage.qml"))
+                onClicked: app.openPage(Qt.resolvedUrl("CalibrationPage.qml"))
             }
 
             Slider {

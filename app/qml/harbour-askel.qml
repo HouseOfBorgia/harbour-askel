@@ -14,6 +14,14 @@ ApplicationWindow {
 
     property bool coverActive: false
 
+    // Ignore taps while a page transition is running, so a double tap
+    // cannot push the same page twice.
+    function openPage(url, properties) {
+        if (pageStack.busy)
+            return
+        pageStack.push(url, properties || {})
+    }
+
     // Formatting helpers shared by all pages
     function fmt(n) {
         return Number(Math.round(n)).toLocaleString(Qt.locale(), "f", 0)

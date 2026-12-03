@@ -38,7 +38,11 @@ Page {
     onStatusChanged: if (status === PageStatus.Active) maybeCelebrate()
 
     function openDay(key) {
-        pageStack.push(Qt.resolvedUrl("DayPage.qml"), { dayKey: key })
+        // This page already is today; opening today's day page on top of it
+        // looked like a duplicated main screen.
+        if (key === tracker.todayKey)
+            return
+        app.openPage(Qt.resolvedUrl("DayPage.qml"), { dayKey: key })
     }
 
     SilicaFlickable {
@@ -49,11 +53,11 @@ Page {
         PullDownMenu {
             MenuItem {
                 text: qsTr("Settings")
-                onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
+                onClicked: app.openPage(Qt.resolvedUrl("SettingsPage.qml"))
             }
             MenuItem {
                 text: qsTr("History")
-                onClicked: pageStack.push(Qt.resolvedUrl("HistoryPage.qml"))
+                onClicked: app.openPage(Qt.resolvedUrl("HistoryPage.qml"))
             }
             MenuItem {
                 text: qsTr("Refresh")
@@ -137,11 +141,6 @@ Page {
                         thickness: width * 0.1
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: page.openDay(tracker.todayKey)
-                    }
-
                     Column {
                         anchors.centerIn: parent
                         spacing: Theme.paddingSmall / 2
@@ -201,13 +200,13 @@ Page {
                     tint: Colors.streakColor
                     filled: true
                     text: qsTr("%n-day streak", "", tracker.streak)
-                    onClicked: pageStack.push(Qt.resolvedUrl("HistoryPage.qml"))
+                    onClicked: app.openPage(Qt.resolvedUrl("HistoryPage.qml"))
                 }
                 Pill {
                     icon: "../images/flag.png"
                     tint: app.accent
                     text: qsTr("Goal %1").arg(app.compact(page.goal))
-                    onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
+                    onClicked: app.openPage(Qt.resolvedUrl("SettingsPage.qml"))
                 }
             }
 
@@ -273,7 +272,7 @@ Page {
                 SectionTitle {
                     text: qsTr("Last 7 days")
                     actionText: qsTr("History")
-                    onActionClicked: pageStack.push(Qt.resolvedUrl("HistoryPage.qml"))
+                    onActionClicked: app.openPage(Qt.resolvedUrl("HistoryPage.qml"))
                 }
 
                 Card {

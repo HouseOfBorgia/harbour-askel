@@ -1,7 +1,7 @@
 Name:       harbour-askel
 
 Summary:    Askel step counter
-Version:    0.3.1
+Version:    0.3.2
 Release:    1
 License:    MIT
 URL:        https://example.org/harbour-askel
