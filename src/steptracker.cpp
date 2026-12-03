@@ -52,7 +52,6 @@ StepTracker::StepTracker(QObject *parent)
     m_weightKg = m_settings.value(QStringLiteral("weightKg"), 70).toInt();
     m_imperial = m_settings.value(QStringLiteral("imperial"), false).toBool();
     m_paletteIndex = m_settings.value(QStringLiteral("palette"), 0).toInt();
-    m_keepCounting = m_settings.value(QStringLiteral("keepCounting"), true).toBool();
     m_celebratedDay = m_settings.value(QStringLiteral("celebratedDay")).toString();
     m_hasLastRaw = m_settings.contains(QStringLiteral("sensor/lastRaw"));
     m_lastRaw = m_settings.value(QStringLiteral("sensor/lastRaw")).toULongLong();
@@ -62,7 +61,6 @@ StepTracker::StepTracker(QObject *parent)
     loadToday();
     recomputeStreak();
 
-    m_sensor.setReleaseOnExit(!m_keepCounting);
     connect(&m_sensor, &StepSensor::stateChanged, this, &StepTracker::sensorChanged);
     connect(&m_sensor, &StepSensor::diagnosticsChanged, this, &StepTracker::sensorChanged);
     connect(&m_sensor, &StepSensor::stepsRead, this, &StepTracker::onStepsRead);
@@ -341,15 +339,6 @@ void StepTracker::setPaletteIndex(int index)
     if (index == m_paletteIndex) return;
     m_paletteIndex = index;
     m_settings.setValue(QStringLiteral("palette"), index);
-    emit settingsChanged();
-}
-
-void StepTracker::setKeepCounting(bool keep)
-{
-    if (keep == m_keepCounting) return;
-    m_keepCounting = keep;
-    m_sensor.setReleaseOnExit(!keep);
-    m_settings.setValue(QStringLiteral("keepCounting"), keep);
     emit settingsChanged();
 }
 

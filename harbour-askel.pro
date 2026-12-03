@@ -1,7 +1,7 @@
 TARGET = harbour-askel
 
 CONFIG += sailfishapp c++11
-QT += dbus sql
+QT += dbus sql network
 
 SOURCES += \
     src/main.cpp \
@@ -21,7 +21,13 @@ DISTFILES += \
     qml/images/*.png \
     rpm/harbour-askel.spec \
     translations/*.ts \
-    harbour-askel.desktop
+    harbour-askel.desktop \
+    config/90-askel-stepcounter.conf
+
+# Enables sensorfwd's step counter, which is disabled by default.
+sensorconf.files = config/90-askel-stepcounter.conf
+sensorconf.path = /etc/sensorfw/sensord.conf.d
+INSTALLS += sensorconf
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 

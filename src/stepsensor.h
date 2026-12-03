@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <functional>
 
+class QLocalSocket;
+
 /*
  * Minimal client for the sensorfwd (com.nokia.SensorService) step counter
  * plugin, talking plain D-Bus on the system bus:
@@ -15,6 +17,11 @@
  *   StepCounterSensor.setStandbyOverride(session, true)
  *   StepCounterSensor.start(session)
  *   StepCounterSensor.steps()                              -> cumulative count
+ *
+ * sensorfwd also requires every session to connect to its data socket
+ * (/run/sensord.sock) and send the session id within ~10 s, otherwise the
+ * session is dropped and the sensor stops. We connect, then discard the
+ * stream and keep reading the value over D-Bus.
  *
  * The hardware counter is cumulative, so StepTracker turns readings into
  * per-day / per-hour deltas.
@@ -36,10 +43,6 @@ public:
     quint64 lastRaw() const { return m_lastRaw; }
     quint64 lastTimestamp() const { return m_lastTimestamp; }
 
-    // When true the sensor session is left running when the app exits, so the
-    // hardware keeps counting while the app is closed.
-    void setReleaseOnExit(bool release) { m_releaseOnExit = release; }
-
 public slots:
     void start();
     void stop();
@@ -57,6 +60,8 @@ private:
                    std::function<void(const QDBusMessage &)> onReply,
                    bool failOnError = true);
     void releaseSession(bool blocking);
+    void connectSocket();
+    void onSocketLost();
 
     State m_state = Stopped;
     QString m_error;
@@ -65,7 +70,7 @@ private:
     quint64 m_lastRaw = 0;
     quint64 m_lastTimestamp = 0;
     bool m_pollPending = false;
-    bool m_releaseOnExit = false;
+    QLocalSocket *m_socket = nullptr;
 };
 
 #endif // STEPSENSOR_H

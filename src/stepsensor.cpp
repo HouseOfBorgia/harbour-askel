@@ -7,6 +7,8 @@
 #include <QDBusPendingReply>
 #include <QDBusVariant>
 #include <QDebug>
+#include <QLocalSocket>
+#include <QTimer>
 
 namespace {
 const QString Service = QStringLiteral("com.nokia.SensorService");
@@ -15,6 +17,8 @@ const QString ManagerIface = QStringLiteral("local.SensorManager");
 const QString SensorId = QStringLiteral("stepcountersensor");
 const QString SensorPath = QStringLiteral("/SensorManager/stepcountersensor");
 const QString SensorIface = QStringLiteral("local.StepCounterSensor");
+const QString SocketPath = QStringLiteral("/run/sensord.sock");
+const int ReconnectDelayMs = 5000;
 
 // Collect every numeric field of an arbitrary D-Bus value, depth first.
 // The steps() reply is typically a struct (timestamp, value), but a plain
@@ -90,8 +94,45 @@ StepSensor::StepSensor(QObject *parent)
 
 StepSensor::~StepSensor()
 {
-    if (m_releaseOnExit)
-        releaseSession(true);
+    if (m_socket)
+        m_socket->disconnect(this);
+    releaseSession(true);
+}
+
+void StepSensor::connectSocket()
+{
+    if (!m_socket) {
+        m_socket = new QLocalSocket(this);
+        connect(m_socket, &QLocalSocket::connected, this, [this]() {
+            const qint32 session = m_session;
+            m_socket->write(reinterpret_cast<const char *>(&session), sizeof(session));
+            m_socket->flush();
+        });
+        // Sample frames are not needed; the value is read over D-Bus.
+        connect(m_socket, &QLocalSocket::readyRead, this, [this]() { m_socket->readAll(); });
+        connect(m_socket, &QLocalSocket::disconnected, this, &StepSensor::onSocketLost);
+        connect(m_socket,
+                static_cast<void (QLocalSocket::*)(QLocalSocket::LocalSocketError)>(&QLocalSocket::error),
+                this, [this](QLocalSocket::LocalSocketError) {
+            if (m_socket->state() != QLocalSocket::ConnectedState)
+                onSocketLost();
+        });
+    }
+    m_socket->abort();
+    m_socket->connectToServer(SocketPath, QIODevice::ReadWrite);
+}
+
+void StepSensor::onSocketLost()
+{
+    if (m_state != Running && m_state != Starting)
+        return;
+    // sensorfwd restarted or dropped us: the session is gone, start over.
+    m_session = -1;
+    setState(Stopped, tr("Connection to sensor daemon lost, reconnecting"));
+    QTimer::singleShot(ReconnectDelayMs, this, [this]() {
+        if (m_state == Stopped)
+            start();
+    });
 }
 
 void StepSensor::setState(State state, const QString &error)
@@ -139,7 +180,7 @@ void StepSensor::start()
     asyncCall(ManagerPath, ManagerIface, QStringLiteral("loadPlugin"), { SensorId },
               [this](const QDBusMessage &reply) {
         if (!reply.arguments().isEmpty() && !reply.arguments().first().toBool()) {
-            setState(Failed, tr("Step counter plugin is not available on this device"));
+            setState(Failed, tr("Step counter plugin is disabled or missing in sensorfwd"));
             return;
         }
         const qint64 pid = QCoreApplication::applicationPid();
@@ -152,6 +193,7 @@ void StepSensor::start()
                 return;
             }
             m_session = session;
+            connectSocket();
             // Keep counting while the display is off.
             asyncCall(SensorPath, SensorIface, QStringLiteral("setStandbyOverride"),
                       { m_session, true }, [](const QDBusMessage &) {}, false);
@@ -166,8 +208,13 @@ void StepSensor::start()
 
 void StepSensor::stop()
 {
+    setState(Stopped);       // before closing so onSocketLost() ignores it
+    if (m_socket) {
+        m_socket->disconnect(this);
+        m_socket->deleteLater();
+        m_socket = nullptr;
+    }
     releaseSession(false);
-    setState(Stopped);
 }
 
 void StepSensor::releaseSession(bool blocking)

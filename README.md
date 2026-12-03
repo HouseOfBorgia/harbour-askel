@@ -19,14 +19,21 @@ as the `dbus-send` recipe from the forum:
 1. `SensorManager.loadPlugin("stepcountersensor")`
 2. `SensorManager.requestSensor("stepcountersensor", pid)` → session id
 3. `StepCounterSensor.setStandbyOverride(session, true)` + `start(session)`
-4. poll `StepCounterSensor.steps()` (every 3 s when visible, 60 s otherwise)
+4. connect to `/run/sensord.sock` and send the session id — sensorfwd drops
+   sessions without a socket connection after ~10 s
+5. poll `StepCounterSensor.steps()` (every 3 s when visible, 60 s otherwise)
 
 The hardware counter is cumulative, so `src/steptracker.cpp` stores the last
 raw value and adds the delta to the current day and hour (SQLite in
 `~/.local/share/fi.askel/askel/`). Resets (reboot) and implausible jumps are
-handled. With *Keep counting when closed* (default on) the sensor session is
-left running when the app exits; steps taken while closed are credited to the
-day/hour when Askel next reads the sensor.
+handled. Steps are counted while Askel runs (minimized is fine); if the
+hardware keeps counting while the app is closed, those steps are credited to
+the day/hour when Askel next reads the sensor.
+
+The step counter is disabled in sensorfwd's default config
+(`stepcountersensor=False`, no adaptor mapping). The RPM installs
+`/etc/sensorfw/sensord.conf.d/90-askel-stepcounter.conf` to enable it and
+restarts sensorfwd on install/uninstall.
 
 Sailjail needs the `Sensors` permission (set in `harbour-askel.desktop`).
 Settings → Step sensor shows the session, raw value and D-Bus reply signature

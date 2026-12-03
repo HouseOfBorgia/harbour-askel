@@ -195,11 +195,13 @@ Page {
             // ---------------------------------------------------- sensor
             SectionHeader { text: qsTr("Step sensor") }
 
-            TextSwitch {
-                text: qsTr("Keep counting when closed")
-                description: qsTr("Leaves the hardware step counter running after Askel is closed, so no steps are missed. Steps taken while closed are added to the day the app next reads them.")
-                checked: tracker.keepCounting
-                onClicked: tracker.keepCounting = checked
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Steps are counted while Askel is running, also minimized in the background. Closing the app stops the sensor session.")
             }
 
             DetailItem {

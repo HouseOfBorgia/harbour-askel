@@ -316,14 +316,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Keep counting when closed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Leaves the hardware step counter running after Askel is closed, so no steps are missed. Steps taken while closed are added to the day the app next reads them.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Status</source>
         <translation type="unfinished"></translation>
     </message>
@@ -343,15 +335,23 @@
         <source>Erasing all step history</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Steps are counted while Askel is running, also minimized in the background. Closing the app stops the sensor session.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>StepSensor</name>
     <message>
-        <source>Step counter plugin is not available on this device</source>
+        <source>Could not open a step counter session</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Could not open a step counter session</source>
+        <source>Step counter plugin is disabled or missing in sensorfwd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connection to sensor daemon lost, reconnecting</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

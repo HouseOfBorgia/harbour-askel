@@ -25,7 +25,6 @@ class StepTracker : public QObject
     Q_PROPERTY(int weightKg READ weightKg WRITE setWeightKg NOTIFY settingsChanged)
     Q_PROPERTY(bool imperial READ imperial WRITE setImperial NOTIFY settingsChanged)
     Q_PROPERTY(int paletteIndex READ paletteIndex WRITE setPaletteIndex NOTIFY settingsChanged)
-    Q_PROPERTY(bool keepCounting READ keepCounting WRITE setKeepCounting NOTIFY settingsChanged)
     Q_PROPERTY(QString celebratedDay READ celebratedDay WRITE setCelebratedDay NOTIFY settingsChanged)
     Q_PROPERTY(bool fastPolling READ fastPolling WRITE setFastPolling NOTIFY fastPollingChanged)
     Q_PROPERTY(int sensorState READ sensorState NOTIFY sensorChanged)
@@ -55,8 +54,6 @@ public:
     void setImperial(bool imperial);
     int paletteIndex() const { return m_paletteIndex; }
     void setPaletteIndex(int index);
-    bool keepCounting() const { return m_keepCounting; }
-    void setKeepCounting(bool keep);
     QString celebratedDay() const { return m_celebratedDay; }
     void setCelebratedDay(const QString &day);
 
@@ -118,7 +115,6 @@ private:
     int m_weightKg = 70;
     bool m_imperial = false;
     int m_paletteIndex = 0;
-    bool m_keepCounting = true;
     QString m_celebratedDay;
     bool m_fastPolling = true;
 
