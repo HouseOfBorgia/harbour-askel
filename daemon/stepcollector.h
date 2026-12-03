@@ -3,6 +3,7 @@
 
 #include <QDateTime>
 #include <QDBusServiceWatcher>
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QTimer>
 
@@ -18,6 +19,9 @@ class Unsigned;
  * The phone's sensor hub counts while the CPU sleeps and delivers batched
  * events on wake-up. Every event carries a monotonic timestamp, which is used
  * to credit steps to the hour they were taken rather than when they arrived.
+ *
+ * The app can switch counting off ("counting/enabled" in its config file);
+ * the daemon then releases the sensor and idles until it is switched on.
  */
 class StepCollector : public QObject
 {
@@ -30,6 +34,9 @@ public:
 
 private:
     void connectSensor();
+    void applyEnabledSetting();
+    bool countingEnabled() const;
+    void watchConfig();
     void disconnectSensor();
     void fail(const QString &error);
     void setState(const QString &state, const QString &error = QString());
@@ -43,6 +50,9 @@ private:
     QDBusServiceWatcher m_watcher;
     QTimer m_retryTimer;
     QTimer m_heartbeatTimer;
+    QFileSystemWatcher m_configWatcher;
+    QTimer m_configDebounce;
+    bool m_paused = false;
 
     bool m_hasLastRaw = false;
     quint64 m_lastRaw = 0;

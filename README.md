@@ -9,11 +9,23 @@ pedometer (e.g. the Jolla Phone 2026).
 - Last-7-days rings, streaks, confetti when the goal is reached
 - History by week / month / year with goal line, averages, best day
 - Daily goal (default 10 000), six color palettes, metric/imperial
+- Stride length from height, set manually, or calibrated on a measured walk
+  (GPS or a known distance such as a 400 m track lap)
+- Background counting can be switched off from the app
 - Cover with live ring and refresh action
 
 ## How step counting works
 
-Askel has two parts:
+Askel is built as two packages from one spec:
+
+- `harbour-askel`: the app. No scripts, nothing outside its own
+  directories, Sailjail permission `Location` (only used for stride
+  calibration). Passes the Harbour RPM validator.
+- `harbour-askel-daemon`: the background service, its systemd unit and the
+  sensorfwd config. Not store-compatible (root config, install scripts).
+
+The app works without the daemon and tells the user to install it.
+
 
 - **`harbour-askel-daemon`** (`daemon/`): a systemd user service started with
   the user session (`post-user-session.target`). It opens a step counter
@@ -23,7 +35,9 @@ Askel has two parts:
   CPU sleeps and delivers batched events on wake-up; each event's monotonic
   timestamp is used to credit steps to the hour they were taken. It
   reconnects when sensorfwd restarts and retries every 5 minutes if the
-  sensor is unavailable.
+  sensor is unavailable. It watches the app's config file: when the user
+  switches counting off (`counting/enabled=false`) it releases the sensor
+  and idles; switching on starts from a fresh baseline.
 - **`harbour-askel`** (`app/`): the Silica app. It never touches the sensor;
   it reads the database and shows the daemon's status.
 

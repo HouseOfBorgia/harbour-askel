@@ -3,6 +3,7 @@
 #include <QDBusConnection>
 #include <QDBusReply>
 #include <QDebug>
+#include <QFileInfo>
 #include <QSettings>
 
 #include <sensormanagerinterface.h>
@@ -33,12 +34,23 @@ StepCollector::StepCollector(QObject *parent)
     m_heartbeatTimer.setInterval(HeartbeatMs);
     connect(&m_heartbeatTimer, &QTimer::timeout, this, &StepCollector::heartbeat);
 
+    // QSettings replaces the file on save, so watch the directory as well.
+    m_configDebounce.setSingleShot(true);
+    m_configDebounce.setInterval(500);
+    connect(&m_configDebounce, &QTimer::timeout, this, &StepCollector::applyEnabledSetting);
+    connect(&m_configWatcher, &QFileSystemWatcher::fileChanged, &m_configDebounce,
+            static_cast<void (QTimer::*)()>(&QTimer::start));
+    connect(&m_configWatcher, &QFileSystemWatcher::directoryChanged, &m_configDebounce,
+            static_cast<void (QTimer::*)()>(&QTimer::start));
+
     connect(&m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this]() {
         qInfo() << "sensorfwd went away, waiting for it to return";
         disconnectSensor();
         setState(QStringLiteral("starting"), QStringLiteral("Sensor daemon restarting"));
     });
     connect(&m_watcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() {
+        if (m_paused)
+            return;
         qInfo() << "sensorfwd is back, reconnecting";
         QTimer::singleShot(ReconnectDelayMs, this, &StepCollector::connectSensor);
     });
@@ -63,7 +75,51 @@ void StepCollector::start()
     m_lastRawTime = QDateTime::fromString(m_store.meta(Askel::Meta::LastRawTime), Qt::ISODate);
 
     m_heartbeatTimer.start();
-    connectSensor();
+    watchConfig();
+    m_paused = !countingEnabled();
+    if (m_paused) {
+        qInfo() << "counting is switched off in the app";
+        setState(QStringLiteral("paused"));
+    } else {
+        connectSensor();
+    }
+}
+
+void StepCollector::watchConfig()
+{
+    const QString file = Askel::configFile();   // also creates the directory
+    const QString dir = QFileInfo(file).absolutePath();
+    if (!m_configWatcher.directories().contains(dir))
+        m_configWatcher.addPath(dir);
+    if (QFileInfo::exists(file) && !m_configWatcher.files().contains(file))
+        m_configWatcher.addPath(file);
+}
+
+bool StepCollector::countingEnabled() const
+{
+    QSettings settings(Askel::configFile(), QSettings::IniFormat);
+    return settings.value(QStringLiteral("counting/enabled"), true).toBool();
+}
+
+void StepCollector::applyEnabledSetting()
+{
+    watchConfig();   // the file may have been replaced
+    const bool enabled = countingEnabled();
+    if (enabled && m_paused) {
+        qInfo() << "counting switched on";
+        m_paused = false;
+        // Steps walked while switched off are not counted: start a new baseline.
+        m_hasLastRaw = false;
+        m_lastMeasured = QDateTime();
+        m_store.setMeta(Askel::Meta::LastRaw, QString());
+        connectSensor();
+    } else if (!enabled && !m_paused) {
+        qInfo() << "counting switched off";
+        m_paused = true;
+        m_retryTimer.stop();
+        disconnectSensor();
+        setState(QStringLiteral("paused"));
+    }
 }
 
 void StepCollector::setState(const QString &state, const QString &error)
@@ -89,6 +145,8 @@ void StepCollector::fail(const QString &error)
 void StepCollector::connectSensor()
 {
     m_retryTimer.stop();
+    if (m_paused)
+        return;
     disconnectSensor();
     setState(QStringLiteral("starting"));
 

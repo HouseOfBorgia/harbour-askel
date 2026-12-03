@@ -1,6 +1,7 @@
 #include "steptracker.h"
 
 #include <QDebug>
+#include <QFileInfo>
 #include <QLocale>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -31,7 +32,17 @@ StepTracker::StepTracker(QObject *parent)
     , m_hourly(24, 0)
 {
     m_goal = qBound(500, m_settings.value(QStringLiteral("goal"), 10000).toInt(), 100000);
-    m_strideCm = m_settings.value(QStringLiteral("strideCm"), 75).toInt();
+    m_heightCm = m_settings.value(QStringLiteral("heightCm"), 170).toInt();
+    m_manualStrideCm = m_settings.value(QStringLiteral("strideCm"), 75).toInt();
+    m_calibratedStrideCm = m_settings.value(QStringLiteral("calibratedStrideCm"), 0).toInt();
+    m_calibratedOn = m_settings.value(QStringLiteral("calibratedOn")).toString();
+    if (m_settings.contains(QStringLiteral("strideSource")))
+        m_strideSource = m_settings.value(QStringLiteral("strideSource")).toInt();
+    else if (m_manualStrideCm != 75)   // a stride set in 0.1.x is kept
+        m_strideSource = Manual;
+    if (m_strideSource == Calibrated && m_calibratedStrideCm <= 0)
+        m_strideSource = FromHeight;
+    m_countingEnabled = m_settings.value(QStringLiteral("counting/enabled"), true).toBool();
     m_weightKg = m_settings.value(QStringLiteral("weightKg"), 70).toInt();
     m_imperial = m_settings.value(QStringLiteral("imperial"), false).toBool();
     m_paletteIndex = m_settings.value(QStringLiteral("palette"), 0).toInt();
@@ -147,8 +158,16 @@ void StepTracker::readDaemonStatus()
     const QString raw = m_store.meta(Askel::Meta::LastRaw);
     const QString version = m_store.meta(Askel::Meta::Version);
 
+    const bool installed = QFileInfo::exists(QStringLiteral("/usr/bin/harbour-askel-daemon"));
+    const bool installedChanged = installed != m_serviceInstalled;
+    m_serviceInstalled = installed;
+
     int sensorState;
-    if (state == QLatin1String("running"))
+    if (!installed)
+        sensorState = NotInstalled;
+    else if (state == QLatin1String("paused"))
+        sensorState = Paused;
+    else if (state == QLatin1String("running"))
         sensorState = Running;
     else if (state == QLatin1String("failed"))
         sensorState = Failed;
@@ -157,7 +176,7 @@ void StepTracker::readDaemonStatus()
     else
         sensorState = NotRunning;
 
-    if (sensorState == m_sensorState && error == m_daemonError && heartbeat == m_heartbeat
+    if (!installedChanged && sensorState == m_sensorState && error == m_daemonError && heartbeat == m_heartbeat
             && lastEvent == m_lastEvent && raw == m_lastRaw && version == m_daemonVersion)
         return;
     m_sensorState = sensorState;
@@ -180,6 +199,8 @@ QString StepTracker::sensorStatus() const
     case Starting:   return tr("Background service is starting…");
     case Running:    return tr("Counting in the background");
     case Failed:     return tr("Step sensor unavailable");
+    case Paused:     return tr("Step counting is switched off");
+    case NotInstalled: return tr("Background service is not installed");
     case NotRunning: break;
     }
     return tr("Background service is not running");
@@ -193,6 +214,10 @@ QString StepTracker::diagnostics() const
         return t.isValid() ? locale.toString(t, QLocale::ShortFormat) : QStringLiteral("–");
     };
     QStringList lines;
+    if (m_sensorState == NotInstalled) {
+        lines << tr("Install the harbour-askel-daemon package to count steps.");
+        return lines.join(QLatin1Char('\n'));
+    }
     if (m_sensorState == NotRunning) {
         lines << tr("The background service has not run yet. Restart the phone, or run:")
               << QStringLiteral("systemctl --user start harbour-askel-daemon");
@@ -230,12 +255,63 @@ void StepTracker::setGoal(int goal)
     emit historyChanged();
 }
 
-void StepTracker::setStrideCm(int cm)
+int StepTracker::strideCm() const
+{
+    switch (m_strideSource) {
+    case Manual:     return m_manualStrideCm;
+    case Calibrated: if (m_calibratedStrideCm > 0) return m_calibratedStrideCm; break;
+    }
+    return heightStrideCm();
+}
+
+void StepTracker::setStrideSource(int source)
+{
+    source = qBound(int(FromHeight), source, int(Calibrated));
+    if (source == Calibrated && m_calibratedStrideCm <= 0)
+        return;
+    if (source == m_strideSource) return;
+    m_strideSource = source;
+    m_settings.setValue(QStringLiteral("strideSource"), source);
+    emit settingsChanged();
+}
+
+void StepTracker::setHeightCm(int cm)
+{
+    cm = qBound(100, cm, 230);
+    if (cm == m_heightCm) return;
+    m_heightCm = cm;
+    m_settings.setValue(QStringLiteral("heightCm"), cm);
+    emit settingsChanged();
+}
+
+void StepTracker::setManualStrideCm(int cm)
 {
     cm = qBound(30, cm, 150);
-    if (cm == m_strideCm) return;
-    m_strideCm = cm;
+    if (cm == m_manualStrideCm) return;
+    m_manualStrideCm = cm;
     m_settings.setValue(QStringLiteral("strideCm"), cm);
+    emit settingsChanged();
+}
+
+void StepTracker::saveCalibration(int strideCm)
+{
+    if (strideCm < 30 || strideCm > 150)
+        return;
+    m_calibratedStrideCm = strideCm;
+    m_calibratedOn = QDate::currentDate().toString(Qt::ISODate);
+    m_strideSource = Calibrated;
+    m_settings.setValue(QStringLiteral("calibratedStrideCm"), strideCm);
+    m_settings.setValue(QStringLiteral("calibratedOn"), m_calibratedOn);
+    m_settings.setValue(QStringLiteral("strideSource"), int(Calibrated));
+    emit settingsChanged();
+}
+
+void StepTracker::setCountingEnabled(bool enabled)
+{
+    if (enabled == m_countingEnabled) return;
+    m_countingEnabled = enabled;
+    m_settings.setValue(QStringLiteral("counting/enabled"), enabled);
+    m_settings.sync();   // the daemon watches this file
     emit settingsChanged();
 }
 

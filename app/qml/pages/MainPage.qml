@@ -76,7 +76,7 @@ Page {
                 visible: tracker.sensorState >= 3
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                color: Theme.rgba("#FF4F5E", 0.18)
+                color: tracker.sensorState === 5 ? Theme.rgba(app.accent, 0.15) : Theme.rgba("#FF4F5E", 0.18)
 
                 Column {
                     width: parent.width
@@ -86,14 +86,25 @@ Page {
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.primaryColor
-                        text: tracker.sensorState === 4
-                              ? qsTr("Askel's background service is not running yet. Restart the phone to start counting.")
-                              : qsTr("The step counter could not be started. Steps are only counted on devices with a hardware pedometer.")
+                        text: {
+                            switch (tracker.sensorState) {
+                            case 6: return qsTr("Steps are counted by Askel's background service. Install the harbour-askel-daemon package to start counting.")
+                            case 5: return qsTr("Step counting is switched off.")
+                            case 4: return qsTr("Askel's background service is not running yet. Restart the phone to start counting.")
+                            }
+                            return qsTr("The step counter could not be started. Steps are only counted on devices with a hardware pedometer.")
+                        }
                     }
                     Button {
+                        visible: tracker.sensorState !== 6
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("Check again")
-                        onClicked: tracker.refresh()
+                        text: tracker.sensorState === 5 ? qsTr("Turn on") : qsTr("Check again")
+                        onClicked: {
+                            if (tracker.sensorState === 5)
+                                tracker.countingEnabled = true
+                            else
+                                tracker.refresh()
+                        }
                     }
                 }
             }

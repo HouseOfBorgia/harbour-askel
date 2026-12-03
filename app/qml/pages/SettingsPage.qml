@@ -10,6 +10,10 @@ Page {
 
     RemorsePopup { id: remorse }
 
+    function strideText(cm) {
+        return tracker.imperial ? qsTr("%1 in").arg(Math.round(cm / 2.54)) : qsTr("%1 cm").arg(cm)
+    }
+
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge * 2
@@ -161,14 +165,56 @@ Page {
 
             Slider {
                 width: parent.width
+                minimumValue: 120
+                maximumValue: 215
+                stepSize: 1
+                value: tracker.heightCm
+                label: qsTr("Height")
+                valueText: {
+                    if (!tracker.imperial)
+                        return qsTr("%1 cm").arg(value)
+                    var inches = Math.round(value / 2.54)
+                    return qsTr("%1′ %2″").arg(Math.floor(inches / 12)).arg(inches % 12)
+                }
+                onReleased: tracker.heightCm = value
+            }
+
+            ComboBox {
+                id: strideCombo
+                label: qsTr("Stride length")
+                currentIndex: tracker.strideSource
+                menu: ContextMenu {
+                    MenuItem { text: qsTr("From height (%1)").arg(page.strideText(tracker.heightStrideCm)) }
+                    MenuItem { text: qsTr("Set manually") }
+                    MenuItem {
+                        text: tracker.calibratedStrideCm > 0
+                              ? qsTr("Calibrated (%1)").arg(page.strideText(tracker.calibratedStrideCm))
+                              : qsTr("Calibrated (not yet)")
+                        enabled: tracker.calibratedStrideCm > 0
+                    }
+                }
+                onCurrentIndexChanged: tracker.strideSource = currentIndex
+                description: tracker.strideSource === 2 && tracker.calibratedOn !== ""
+                             ? qsTr("Calibrated on %1").arg(Qt.formatDate(new Date(tracker.calibratedOn + "T12:00:00"), Qt.DefaultLocaleShortDate))
+                             : ""
+            }
+
+            Slider {
+                visible: tracker.strideSource === 1
+                width: parent.width
                 minimumValue: 40
                 maximumValue: 120
                 stepSize: 1
-                value: tracker.strideCm
-                label: qsTr("Stride length")
-                valueText: tracker.imperial ? qsTr("%1 in").arg(Math.round(value / 2.54))
-                                            : qsTr("%1 cm").arg(value)
-                onReleased: tracker.strideCm = value
+                value: tracker.manualStrideCm
+                label: qsTr("Manual stride length")
+                valueText: page.strideText(value)
+                onReleased: tracker.manualStrideCm = value
+            }
+
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Calibrate stride…")
+                onClicked: pageStack.push(Qt.resolvedUrl("CalibrationPage.qml"))
             }
 
             Slider {
@@ -189,19 +235,21 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Stride is roughly 0.415 × your height. Distance, energy and active time are estimates.")
+                text: qsTr("Stride from height is 0.415 × height. Calibrating with a measured walk is more accurate. Distance, energy and active time are estimates.")
             }
 
             // ---------------------------------------------------- sensor
-            SectionHeader { text: qsTr("Step sensor") }
+            SectionHeader { text: qsTr("Step counting") }
 
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryHighlightColor
-                text: qsTr("A background service counts your steps, even when Askel is closed and the phone is locked.")
+            TextSwitch {
+                text: qsTr("Count steps in the background")
+                description: tracker.serviceInstalled
+                             ? qsTr("The Askel service records steps even when the app is closed and the phone is locked. Steps taken while this is off are not counted.")
+                             : qsTr("Install the harbour-askel-daemon package to count steps.")
+                enabled: tracker.serviceInstalled
+                checked: tracker.countingEnabled && tracker.serviceInstalled
+                automaticCheck: false
+                onClicked: tracker.countingEnabled = !tracker.countingEnabled
             }
 
             DetailItem {

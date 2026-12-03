@@ -13,6 +13,141 @@
     </message>
 </context>
 <context>
+    <name>CalibrationPage</name>
+    <message>
+        <source>%1 yd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 cm</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Calibrate stride</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go outside, wait for a good GPS fix, press Start and walk at your normal pace for at least 300 m, ideally along a straight path. Keep this page open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter a distance you know exactly, such as a running-track lap (400 m). Press Start at the beginning, walk it at your normal pace, and press Finish at the end.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Measure distance with</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Known distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Distance in yards</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Distance in metres</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ready (±%1 m)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Weak signal (±%1 m)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Step counting is not active (%1). Calibration needs the background service.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Steps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GPS distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collecting the last steps…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep walking: %1 more for a reliable result. GPS ±%2 m.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Good. Walk further for more accuracy, or press Finish.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Press Finish when you reach the end of the %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 over %2 steps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The walk was too short (at least %1 and %2 steps). Try a longer walk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This result looks wrong. Try again on a longer, straighter walk with good GPS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your current stride setting is %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use this stride</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CoverPage</name>
     <message>
         <source>steps</source>
@@ -238,6 +373,18 @@
         <source>Check again</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Steps are counted by Askel&apos;s background service. Install the harbour-askel-daemon package to start counting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Step counting is switched off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SettingsPage</name>
@@ -312,14 +459,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stride is roughly 0.415 × your height. Distance, energy and active time are estimates.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Step sensor</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Status</source>
         <translation type="unfinished"></translation>
     </message>
@@ -336,11 +475,63 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A background service counts your steps, even when Askel is closed and the phone is locked.</source>
+        <source>Refresh status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Refresh status</source>
+        <source>Height</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1′ %2″</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>From height (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set manually</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Calibrated (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Calibrated (not yet)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Calibrated on %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manual stride length</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Calibrate stride…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stride from height is 0.415 × height. Calibrating with a measured walk is more accurate. Distance, energy and active time are estimates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Step counting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Count steps in the background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The Askel service records steps even when the app is closed and the phone is locked. Steps taken while this is off are not counted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install the harbour-askel-daemon package to count steps.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -392,6 +583,18 @@
     </message>
     <message>
         <source>Service version: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Step counting is switched off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background service is not installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install the harbour-askel-daemon package to count steps.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
