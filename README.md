@@ -13,37 +13,50 @@ pedometer (e.g. the Jolla Phone 2026).
 
 ## How step counting works
 
-`src/stepsensor.cpp` talks to sensorfwd over the system D-Bus, the same way
-as the `dbus-send` recipe from the forum:
+Askel has two parts:
 
-1. `SensorManager.loadPlugin("stepcountersensor")`
-2. `SensorManager.requestSensor("stepcountersensor", pid)` → session id
-3. `StepCounterSensor.setStandbyOverride(session, true)` + `start(session)`
-4. connect to `/run/sensord.sock` and send the session id — sensorfwd drops
-   sessions without a socket connection after ~10 s
-5. poll `StepCounterSensor.steps()` (every 3 s when visible, 60 s otherwise)
+- **`harbour-askel-daemon`** (`daemon/`): a systemd user service started with
+  the user session (`post-user-session.target`). It opens a step counter
+  session with sensorfwd through `libsensorclient-qt5`
+  (`StepCounterSensorChannelInterface`), with standby override so it keeps
+  running while the display is off. The phone's sensor hub counts while the
+  CPU sleeps and delivers batched events on wake-up; each event's monotonic
+  timestamp is used to credit steps to the hour they were taken. It
+  reconnects when sensorfwd restarts and retries every 5 minutes if the
+  sensor is unavailable.
+- **`harbour-askel`** (`app/`): the Silica app. It never touches the sensor;
+  it reads the database and shows the daemon's status.
 
-The hardware counter is cumulative, so `src/steptracker.cpp` stores the last
-raw value and adds the delta to the current day and hour (SQLite in
-`~/.local/share/fi.askel/askel/`). Resets (reboot) and implausible jumps are
-handled. Steps are counted while Askel runs (minimized is fine); if the
-hardware keeps counting while the app is closed, those steps are credited to
-the day/hour when Askel next reads the sensor.
+Both share `common/stepstore.*`: SQLite in WAL mode at
+`~/.local/share/fi.askel/askel/steps.sqlite` (`days`, `hours`, and a `meta`
+table with the daemon's state, heartbeat and counter baseline). The hardware
+counter is cumulative; the daemon stores the last raw value and adds the
+delta. Counter resets (reboot) and implausible jumps are handled. The daily
+goal lives in the app's `~/.config/fi.askel/askel/askel.conf`, which the
+daemon reads when it starts a new day.
 
 The step counter is disabled in sensorfwd's default config
-(`stepcountersensor=False`, no adaptor mapping). The RPM installs
-`/etc/sensorfw/sensord.conf.d/90-askel-stepcounter.conf` to enable it and
-restarts sensorfwd on install/uninstall.
+(`stepcountersensor=False`, no `stepcounteradaptor` mapping). The package
+installs `/etc/sensorfw/sensord.conf.d/90-askel-stepcounter.conf` to enable it.
 
-Sailjail needs the `Sensors` permission (set in `harbour-askel.desktop`).
-Settings → Step sensor shows the session, raw value and D-Bus reply signature
-for debugging on new hardware.
+Package scripts: on install/upgrade, restart sensorfwd and (re)start the
+daemon for the logged-in user (`systemctl-user`); on uninstall, stop the
+daemon and restart sensorfwd so the system is back to stock.
+
+Useful commands on the phone:
+
+    systemctl --user status harbour-askel-daemon
+    journalctl --user -u harbour-askel-daemon
+
+The app runs in the Sailjail sandbox with no extra permissions; only the
+daemon (outside the sandbox, like other system services) talks to sensorfwd.
 
 On the emulator there is no step hardware; use Settings → pull-down →
 *Fill history with sample data* to see the UI populated.
 
 ## Build
 
-    sfdk -c target=SailfishOS-5.1.0.11-aarch64 build
+    mkdir ../build-askel && cd ../build-askel
+    sfdk -c target=SailfishOS-5.1.0.11-aarch64 build ../harbour-askel
 
 Icons are drawn by `tools/make_icons.py` (Pillow).

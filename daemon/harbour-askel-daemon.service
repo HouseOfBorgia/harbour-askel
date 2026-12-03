@@ -1,0 +1,13 @@
+[Unit]
+Description=Askel step counter background service
+ConditionUser=!root
+After=user-session.target
+
+[Service]
+ExecStart=/usr/bin/harbour-askel-daemon
+Restart=always
+RestartSec=10
+Slice=background.slice
+
+[Install]
+WantedBy=post-user-session.target

@@ -11,7 +11,7 @@
 #include <QVariantMap>
 #include <QVector>
 
-#include "stepsensor.h"
+#include "stepstore.h"
 
 class StepTracker : public QObject
 {
@@ -34,6 +34,9 @@ class StepTracker : public QObject
 public:
     enum PeriodKind { Week = 0, Month = 1, Year = 2 };
     Q_ENUM(PeriodKind)
+    // Matches the values used in QML (3 = failed, 4 = service not running).
+    enum SensorState { Starting = 1, Running = 2, Failed = 3, NotRunning = 4 };
+    Q_ENUM(SensorState)
 
     explicit StepTracker(QObject *parent = nullptr);
     ~StepTracker() override;
@@ -60,7 +63,7 @@ public:
     bool fastPolling() const { return m_fastPolling; }
     void setFastPolling(bool fast);
 
-    int sensorState() const { return m_sensor.state(); }
+    int sensorState() const { return m_sensorState; }
     QString sensorStatus() const;
     QString diagnostics() const;
 
@@ -73,7 +76,6 @@ public:
     Q_INVOKABLE QVariantList recentDays(int count) const;
 
     Q_INVOKABLE void refresh();
-    Q_INVOKABLE void restartSensor();
     Q_INVOKABLE void resetAll();
     Q_INVOKABLE int generateDemoData();
 
@@ -86,14 +88,11 @@ signals:
     void sensorChanged();
 
 private:
-    static QString key(const QDate &d) { return d.toString(Qt::ISODate); }
+    static QString key(const QDate &d) { return Askel::StepStore::key(d); }
 
-    void openDatabase();
     void loadToday();
-    void ensureDayRow(const QDate &d, int goal);
-    void addSteps(const QDateTime &when, int steps);
-    void onStepsRead(quint64 raw, quint64 timestamp);
     void onTick();
+    void readDaemonStatus();
     void recomputeStreak();
     void updatePollInterval();
     QDate firstRecordedDay() const;
@@ -101,13 +100,14 @@ private:
     QHash<QString, QPair<int, int>> loadRange(const QDate &from, const QDate &to) const;
 
     QSettings m_settings;
-    QSqlDatabase m_db;
-    StepSensor m_sensor;
+    Askel::StepStore m_store;
+    QSqlDatabase m_db;          // handle to m_store's connection
     QTimer m_pollTimer;
 
     QDate m_today;
     int m_todaySteps = 0;
     QVector<int> m_hourly;
+    bool m_loaded = false;
 
     int m_goal = 10000;
     int m_streak = 0;
@@ -118,9 +118,13 @@ private:
     QString m_celebratedDay;
     bool m_fastPolling = true;
 
-    bool m_hasLastRaw = false;
-    quint64 m_lastRaw = 0;
-    QDateTime m_lastRawTime;
+    // daemon status, from the meta table
+    int m_sensorState = NotRunning;
+    QString m_daemonError;
+    QString m_heartbeat;
+    QString m_lastEvent;
+    QString m_lastRaw;
+    QString m_daemonVersion;
 };
 
 #endif // STEPTRACKER_H

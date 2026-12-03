@@ -1,11 +1,9 @@
 #include "steptracker.h"
 
 #include <QDebug>
-#include <QDir>
 #include <QLocale>
 #include <QSqlError>
 #include <QSqlQuery>
-#include <QStandardPaths>
 #include <QtMath>
 
 namespace {
@@ -19,21 +17,6 @@ QString narrowName(const QString &narrow, const QString &shortName)
 
 const int FastPollMs = 3000;
 const int SlowPollMs = 60000;
-const int MaxStepsPerSecond = 4;   // sanity limit for a single delta
-
-QString configFile()
-{
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    QDir().mkpath(dir);
-    return dir + QStringLiteral("/askel.conf");
-}
-
-QString dbFile()
-{
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(dir);
-    return dir + QStringLiteral("/steps.sqlite");
-}
 
 void exec(QSqlQuery &q)
 {
@@ -44,7 +27,7 @@ void exec(QSqlQuery &q)
 
 StepTracker::StepTracker(QObject *parent)
     : QObject(parent)
-    , m_settings(configFile(), QSettings::IniFormat)
+    , m_settings(Askel::configFile(), QSettings::IniFormat)
     , m_hourly(24, 0)
 {
     m_goal = qBound(500, m_settings.value(QStringLiteral("goal"), 10000).toInt(), 100000);
@@ -53,76 +36,42 @@ StepTracker::StepTracker(QObject *parent)
     m_imperial = m_settings.value(QStringLiteral("imperial"), false).toBool();
     m_paletteIndex = m_settings.value(QStringLiteral("palette"), 0).toInt();
     m_celebratedDay = m_settings.value(QStringLiteral("celebratedDay")).toString();
-    m_hasLastRaw = m_settings.contains(QStringLiteral("sensor/lastRaw"));
-    m_lastRaw = m_settings.value(QStringLiteral("sensor/lastRaw")).toULongLong();
-    m_lastRawTime = m_settings.value(QStringLiteral("sensor/lastRawTime")).toDateTime();
+    // Make sure the daemon sees the goal even if it was never changed.
+    m_settings.setValue(QStringLiteral("goal"), m_goal);
+    m_settings.sync();
 
-    openDatabase();
+    m_store.open(QStringLiteral("app"));
+    m_db = m_store.db();
     loadToday();
     recomputeStreak();
-
-    connect(&m_sensor, &StepSensor::stateChanged, this, &StepTracker::sensorChanged);
-    connect(&m_sensor, &StepSensor::diagnosticsChanged, this, &StepTracker::sensorChanged);
-    connect(&m_sensor, &StepSensor::stepsRead, this, &StepTracker::onStepsRead);
+    readDaemonStatus();
 
     connect(&m_pollTimer, &QTimer::timeout, this, &StepTracker::onTick);
     updatePollInterval();
     m_pollTimer.start();
-
-    m_sensor.start();
 }
 
 StepTracker::~StepTracker()
 {
     m_settings.sync();
-    if (m_db.isOpen())
-        m_db.close();
 }
 
 // ---------------------------------------------------------------- storage
 
-void StepTracker::openDatabase()
-{
-    m_db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"));
-    m_db.setDatabaseName(dbFile());
-    if (!m_db.open()) {
-        qWarning() << "StepTracker: cannot open database" << m_db.lastError().text();
-        return;
-    }
-    QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("CREATE TABLE IF NOT EXISTS days ("
-                             "day TEXT PRIMARY KEY, steps INTEGER NOT NULL DEFAULT 0, "
-                             "goal INTEGER NOT NULL DEFAULT 10000)"));
-    exec(q);
-    q.prepare(QStringLiteral("CREATE TABLE IF NOT EXISTS hours ("
-                             "day TEXT NOT NULL, hour INTEGER NOT NULL, "
-                             "steps INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, hour))"));
-    exec(q);
-}
-
-void StepTracker::ensureDayRow(const QDate &d, int goal)
-{
-    QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("INSERT OR IGNORE INTO days(day, steps, goal) VALUES(?, 0, ?)"));
-    q.addBindValue(key(d));
-    q.addBindValue(goal);
-    exec(q);
-}
-
 void StepTracker::loadToday()
 {
     m_today = QDate::currentDate();
-    ensureDayRow(m_today, m_goal);
+    m_store.ensureDayRow(m_today, m_goal);
 
-    m_todaySteps = 0;
-    m_hourly.fill(0);
+    int steps = 0;
+    QVector<int> hourly(24, 0);
 
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("SELECT steps FROM days WHERE day = ?"));
     q.addBindValue(key(m_today));
     exec(q);
     if (q.next())
-        m_todaySteps = q.value(0).toInt();
+        steps = q.value(0).toInt();
 
     q.prepare(QStringLiteral("SELECT hour, steps FROM hours WHERE day = ?"));
     q.addBindValue(key(m_today));
@@ -130,45 +79,15 @@ void StepTracker::loadToday()
     while (q.next()) {
         const int h = q.value(0).toInt();
         if (h >= 0 && h < 24)
-            m_hourly[h] = q.value(1).toInt();
+            hourly[h] = q.value(1).toInt();
     }
-    emit todayChanged();
-}
 
-void StepTracker::addSteps(const QDateTime &when, int steps)
-{
-    if (steps <= 0)
-        return;
-    const QDate d = when.date();
-    const int hour = when.time().hour();
-    ensureDayRow(d, m_goal);
-
-    m_db.transaction();
-    QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("UPDATE days SET steps = steps + ? WHERE day = ?"));
-    q.addBindValue(steps);
-    q.addBindValue(key(d));
-    exec(q);
-    q.prepare(QStringLiteral("INSERT OR IGNORE INTO hours(day, hour, steps) VALUES(?, ?, 0)"));
-    q.addBindValue(key(d));
-    q.addBindValue(hour);
-    exec(q);
-    q.prepare(QStringLiteral("UPDATE hours SET steps = steps + ? WHERE day = ? AND hour = ?"));
-    q.addBindValue(steps);
-    q.addBindValue(key(d));
-    q.addBindValue(hour);
-    exec(q);
-    m_db.commit();
-
-    if (d == m_today) {
-        const bool wasMet = m_todaySteps >= m_goal;
-        m_todaySteps += steps;
-        m_hourly[hour] += steps;
+    const bool changed = steps != m_todaySteps || hourly != m_hourly;
+    m_todaySteps = steps;
+    m_hourly = hourly;
+    if (changed || !m_loaded)
         emit todayChanged();
-        if (!wasMet && m_todaySteps >= m_goal)
-            recomputeStreak();
-    }
-    emit historyChanged();
+    m_loaded = true;
 }
 
 QHash<QString, QPair<int, int>> StepTracker::loadRange(const QDate &from, const QDate &to) const
@@ -193,45 +112,7 @@ QDate StepTracker::firstRecordedDay() const
     return m_today;
 }
 
-// ---------------------------------------------------------------- sensor
-
-void StepTracker::onStepsRead(quint64 raw, quint64 timestamp)
-{
-    const QDateTime now = QDateTime::currentDateTime();
-
-    // Sensor returns 0 before its first real sample; ignore that so a later
-    // since-boot value is not mistaken for a burst of new steps.
-    if (raw == 0 && (timestamp == 0 || m_hasLastRaw))
-        return;
-
-    if (!m_hasLastRaw) {
-        // First reading ever: establish the baseline.
-        m_hasLastRaw = true;
-    } else {
-        qint64 delta;
-        if (raw >= m_lastRaw)
-            delta = qint64(raw - m_lastRaw);
-        else
-            delta = qint64(raw);          // counter was reset (reboot / sensord restart)
-
-        const qint64 elapsed = m_lastRawTime.isValid()
-                ? qMax<qint64>(1, m_lastRawTime.secsTo(now)) : 3600;
-        const qint64 limit = qMax<qint64>(200, elapsed * MaxStepsPerSecond);
-        if (delta > limit) {
-            qWarning() << "StepTracker: implausible jump of" << delta
-                       << "steps in" << elapsed << "s, rebaselining";
-        } else if (delta > 0) {
-            if (QDate::currentDate() != m_today)
-                loadToday();
-            addSteps(now, int(delta));
-        }
-    }
-
-    m_lastRaw = raw;
-    m_lastRawTime = now;
-    m_settings.setValue(QStringLiteral("sensor/lastRaw"), raw);
-    m_settings.setValue(QStringLiteral("sensor/lastRawTime"), now);
-}
+// ---------------------------------------------------------------- daemon
 
 void StepTracker::onTick()
 {
@@ -239,22 +120,53 @@ void StepTracker::onTick()
         loadToday();
         recomputeStreak();
         emit historyChanged();
+    } else {
+        // The daemon writes steps; pick up changes.
+        const int before = m_todaySteps;
+        loadToday();
+        if (m_todaySteps != before) {
+            if ((before < m_goal) != (m_todaySteps < m_goal))
+                recomputeStreak();
+            emit historyChanged();
+        }
     }
-    if (m_sensor.state() == StepSensor::Running)
-        m_sensor.poll();
+    readDaemonStatus();
 }
 
 void StepTracker::refresh()
 {
     onTick();
-    if (m_sensor.state() == StepSensor::Failed || m_sensor.state() == StepSensor::Stopped)
-        m_sensor.start();
 }
 
-void StepTracker::restartSensor()
+void StepTracker::readDaemonStatus()
 {
-    m_sensor.stop();
-    m_sensor.start();
+    const QString state = m_store.meta(Askel::Meta::State);
+    const QString error = m_store.meta(Askel::Meta::Error);
+    const QString heartbeat = m_store.meta(Askel::Meta::Heartbeat);
+    const QString lastEvent = m_store.meta(Askel::Meta::LastEvent);
+    const QString raw = m_store.meta(Askel::Meta::LastRaw);
+    const QString version = m_store.meta(Askel::Meta::Version);
+
+    int sensorState;
+    if (state == QLatin1String("running"))
+        sensorState = Running;
+    else if (state == QLatin1String("failed"))
+        sensorState = Failed;
+    else if (state == QLatin1String("starting"))
+        sensorState = Starting;
+    else
+        sensorState = NotRunning;
+
+    if (sensorState == m_sensorState && error == m_daemonError && heartbeat == m_heartbeat
+            && lastEvent == m_lastEvent && raw == m_lastRaw && version == m_daemonVersion)
+        return;
+    m_sensorState = sensorState;
+    m_daemonError = error;
+    m_heartbeat = heartbeat;
+    m_lastEvent = lastEvent;
+    m_lastRaw = raw;
+    m_daemonVersion = version;
+    emit sensorChanged();
 }
 
 void StepTracker::updatePollInterval()
@@ -264,26 +176,35 @@ void StepTracker::updatePollInterval()
 
 QString StepTracker::sensorStatus() const
 {
-    switch (m_sensor.state()) {
-    case StepSensor::Stopped:  return tr("Stopped");
-    case StepSensor::Starting: return tr("Connecting to sensor…");
-    case StepSensor::Running:  return tr("Counting");
-    case StepSensor::Failed:   return tr("Step sensor unavailable");
+    switch (m_sensorState) {
+    case Starting:   return tr("Background service is starting…");
+    case Running:    return tr("Counting in the background");
+    case Failed:     return tr("Step sensor unavailable");
+    case NotRunning: break;
     }
-    return QString();
+    return tr("Background service is not running");
 }
 
 QString StepTracker::diagnostics() const
 {
+    const QLocale locale;
+    auto when = [&locale](const QString &iso) {
+        const QDateTime t = QDateTime::fromString(iso, Qt::ISODate);
+        return t.isValid() ? locale.toString(t, QLocale::ShortFormat) : QStringLiteral("–");
+    };
     QStringList lines;
-    lines << tr("Session: %1").arg(m_sensor.sessionId());
-    if (!m_sensor.replySignature().isEmpty())
-        lines << tr("Reply signature: %1").arg(m_sensor.replySignature());
-    lines << tr("Raw counter: %1").arg(m_sensor.lastRaw());
-    if (m_sensor.lastTimestamp())
-        lines << tr("Sensor timestamp: %1").arg(m_sensor.lastTimestamp());
-    if (!m_sensor.lastError().isEmpty())
-        lines << tr("Last error: %1").arg(m_sensor.lastError());
+    if (m_sensorState == NotRunning) {
+        lines << tr("The background service has not run yet. Restart the phone, or run:")
+              << QStringLiteral("systemctl --user start harbour-askel-daemon");
+        return lines.join(QLatin1Char('\n'));
+    }
+    if (!m_daemonError.isEmpty())
+        lines << tr("Error: %1").arg(m_daemonError);
+    lines << tr("Last sensor update: %1").arg(when(m_lastEvent));
+    lines << tr("Raw counter: %1").arg(m_lastRaw.isEmpty() ? QStringLiteral("–") : m_lastRaw);
+    lines << tr("Service last seen: %1").arg(when(m_heartbeat));
+    if (!m_daemonVersion.isEmpty())
+        lines << tr("Service version: %1").arg(m_daemonVersion);
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -296,8 +217,9 @@ void StepTracker::setGoal(int goal)
         return;
     m_goal = goal;
     m_settings.setValue(QStringLiteral("goal"), goal);
+    m_settings.sync();   // the daemon reads the goal from this file
     // Today's goal follows the setting; past days keep the goal they had.
-    ensureDayRow(m_today, goal);
+    m_store.ensureDayRow(m_today, goal);
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("UPDATE days SET goal = ? WHERE day = ?"));
     q.addBindValue(goal);

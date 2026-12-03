@@ -10,4 +10,4 @@ Comment=Step counter
 [X-Sailjail]
 OrganizationName=fi.askel
 ApplicationName=askel
-Permissions=Sensors
+Permissions=

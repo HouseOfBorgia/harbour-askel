@@ -204,7 +204,7 @@ def app_icon(S):
 
 
 def main():
-    images = os.path.join(ROOT, "qml", "images")
+    images = os.path.join(ROOT, "app", "qml", "images")
     os.makedirs(images, exist_ok=True)
     glyphs = {
         "footsteps": glyph_footsteps, "flame": glyph_flame, "pin": glyph_pin,
@@ -216,7 +216,7 @@ def main():
 
     big = app_icon(256)
     for size in (86, 108, 128, 172):
-        out = os.path.join(ROOT, "icons", "%dx%d" % (size, size))
+        out = os.path.join(ROOT, "app", "icons", "%dx%d" % (size, size))
         os.makedirs(out, exist_ok=True)
         big.resize((size, size), Image.LANCZOS).save(os.path.join(out, "harbour-askel.png"))
     big.resize((512, 512), Image.LANCZOS).save(os.path.join(ROOT, "tools", "icon-preview.png"))

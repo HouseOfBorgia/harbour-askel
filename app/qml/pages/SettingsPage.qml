@@ -201,7 +201,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Steps are counted while Askel is running, also minimized in the background. Closing the app stops the sensor session.")
+                text: qsTr("A background service counts your steps, even when Askel is closed and the phone is locked.")
             }
 
             DetailItem {
@@ -221,8 +221,8 @@ Page {
 
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Restart sensor")
-                onClicked: tracker.restartSensor()
+                text: qsTr("Refresh status")
+                onClicked: tracker.refresh()
             }
 
             // ---------------------------------------------------- data

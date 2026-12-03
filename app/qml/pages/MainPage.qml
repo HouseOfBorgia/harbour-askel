@@ -73,7 +73,7 @@ Page {
 
             // ---- sensor problem banner
             Card {
-                visible: tracker.sensorState === 3
+                visible: tracker.sensorState >= 3
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 color: Theme.rgba("#FF4F5E", 0.18)
@@ -86,12 +86,14 @@ Page {
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.primaryColor
-                        text: qsTr("The step counter sensor could not be started. Steps are only counted on devices with a hardware pedometer.")
+                        text: tracker.sensorState === 4
+                              ? qsTr("Askel's background service is not running yet. Restart the phone to start counting.")
+                              : qsTr("The step counter could not be started. Steps are only counted on devices with a hardware pedometer.")
                     }
                     Button {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("Try again")
-                        onClicked: tracker.restartSensor()
+                        text: qsTr("Check again")
+                        onClicked: tracker.refresh()
                     }
                 }
             }

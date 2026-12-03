@@ -170,14 +170,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The step counter sensor could not be started. Steps are only counted on devices with a hardware pedometer.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>of %1 steps</source>
         <translation type="unfinished"></translation>
     </message>
@@ -234,6 +226,18 @@
     </message>
     <message>
         <source>%1 steps today. Keep it up!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Askel&apos;s background service is not running yet. Restart the phone to start counting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The step counter could not be started. Steps are only counted on devices with a hardware pedometer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check again</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -323,10 +327,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Restart sensor</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Data</source>
         <translation type="unfinished"></translation>
     </message>
@@ -339,61 +339,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Steps are counted while Askel is running, also minimized in the background. Closing the app stops the sensor session.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>StepSensor</name>
-    <message>
-        <source>Could not open a step counter session</source>
+        <source>A background service counts your steps, even when Askel is closed and the phone is locked.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Step counter plugin is disabled or missing in sensorfwd</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Connection to sensor daemon lost, reconnecting</source>
+        <source>Refresh status</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>StepTracker</name>
     <message>
-        <source>Stopped</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Connecting to sensor…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Counting</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Step sensor unavailable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Session: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Reply signature: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Raw counter: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Sensor timestamp: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Last error: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -402,6 +363,38 @@
     </message>
     <message>
         <source>Last week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background service is starting…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Counting in the background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background service is not running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The background service has not run yet. Restart the phone, or run:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Error: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last sensor update: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Service last seen: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Service version: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
