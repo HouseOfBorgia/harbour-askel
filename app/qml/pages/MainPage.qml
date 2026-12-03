@@ -88,15 +88,14 @@ Page {
                         color: Theme.primaryColor
                         text: {
                             switch (tracker.sensorState) {
-                            case 6: return qsTr("Steps are counted by Askel's background service. Install the harbour-askel-daemon package to start counting.")
+                            case 6: return qsTr("Steps are counted by Askel's background service, which has not started yet. Install the harbour-askel-daemon package, or restart the phone if it is installed.")
                             case 5: return qsTr("Step counting is switched off.")
-                            case 4: return qsTr("Askel's background service is not running yet. Restart the phone to start counting.")
+                            case 4: return qsTr("Askel's background service is stopped. Restart the phone, or reinstall harbour-askel-daemon if you removed it.")
                             }
                             return qsTr("The step counter could not be started. Steps are only counted on devices with a hardware pedometer.")
                         }
                     }
                     Button {
-                        visible: tracker.sensorState !== 6
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: tracker.sensorState === 5 ? qsTr("Turn on") : qsTr("Check again")
                         onClicked: {

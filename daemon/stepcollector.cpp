@@ -85,6 +85,15 @@ void StepCollector::start()
     }
 }
 
+void StepCollector::markStopped()
+{
+    m_retryTimer.stop();
+    disconnectSensor();
+    if (m_store.isOpen())
+        setState(QStringLiteral("stopped"));
+    qInfo() << "stopped";
+}
+
 void StepCollector::watchConfig()
 {
     const QString file = Askel::configFile();   // also creates the directory

@@ -362,10 +362,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Askel&apos;s background service is not running yet. Restart the phone to start counting.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The step counter could not be started. Steps are only counted on devices with a hardware pedometer.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -374,15 +370,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Steps are counted by Askel&apos;s background service. Install the harbour-askel-daemon package to start counting.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Step counting is switched off.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Turn on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Steps are counted by Askel&apos;s background service, which has not started yet. Install the harbour-askel-daemon package, or restart the phone if it is installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Askel&apos;s background service is stopped. Restart the phone, or reinstall harbour-askel-daemon if you removed it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -531,7 +531,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Install the harbour-askel-daemon package to count steps.</source>
+        <source>Needs the harbour-askel-daemon package. If it is installed, restart the phone.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -562,14 +562,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Background service is not running</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The background service has not run yet. Restart the phone, or run:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Error: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -590,11 +582,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Background service is not installed</source>
+        <source>Background service has not started</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Install the harbour-askel-daemon package to count steps.</source>
+        <source>Background service is stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No status from the background service yet. Install the harbour-askel-daemon package; if it is installed, restart the phone or run:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The background service was stopped (%1). Restart the phone or run:</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

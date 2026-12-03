@@ -31,6 +31,7 @@ public:
     ~StepCollector() override;
 
     void start();
+    void markStopped();   // on clean exit
 
 private:
     void connectSensor();

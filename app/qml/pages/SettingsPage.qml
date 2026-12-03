@@ -245,7 +245,7 @@ Page {
                 text: qsTr("Count steps in the background")
                 description: tracker.serviceInstalled
                              ? qsTr("The Askel service records steps even when the app is closed and the phone is locked. Steps taken while this is off are not counted.")
-                             : qsTr("Install the harbour-askel-daemon package to count steps.")
+                             : qsTr("Needs the harbour-askel-daemon package. If it is installed, restart the phone.")
                 enabled: tracker.serviceInstalled
                 checked: tracker.countingEnabled && tracker.serviceInstalled
                 automaticCheck: false

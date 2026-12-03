@@ -1,7 +1,6 @@
 #include "steptracker.h"
 
 #include <QDebug>
-#include <QFileInfo>
 #include <QLocale>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -158,13 +157,17 @@ void StepTracker::readDaemonStatus()
     const QString raw = m_store.meta(Askel::Meta::LastRaw);
     const QString version = m_store.meta(Askel::Meta::Version);
 
-    const bool installed = QFileInfo::exists(QStringLiteral("/usr/bin/harbour-askel-daemon"));
+    // The sandbox hides /usr/bin, so the daemon's own status is the only
+    // sign that it is installed: it writes one as soon as it starts.
+    const bool installed = !state.isEmpty();
     const bool installedChanged = installed != m_serviceInstalled;
     m_serviceInstalled = installed;
 
     int sensorState;
     if (!installed)
         sensorState = NotInstalled;
+    else if (state == QLatin1String("stopped"))
+        sensorState = NotRunning;
     else if (state == QLatin1String("paused"))
         sensorState = Paused;
     else if (state == QLatin1String("running"))
@@ -200,10 +203,10 @@ QString StepTracker::sensorStatus() const
     case Running:    return tr("Counting in the background");
     case Failed:     return tr("Step sensor unavailable");
     case Paused:     return tr("Step counting is switched off");
-    case NotInstalled: return tr("Background service is not installed");
+    case NotInstalled: return tr("Background service has not started");
     case NotRunning: break;
     }
-    return tr("Background service is not running");
+    return tr("Background service is stopped");
 }
 
 QString StepTracker::diagnostics() const
@@ -215,11 +218,15 @@ QString StepTracker::diagnostics() const
     };
     QStringList lines;
     if (m_sensorState == NotInstalled) {
-        lines << tr("Install the harbour-askel-daemon package to count steps.");
+        lines << tr("No status from the background service yet. Install the harbour-askel-daemon package; if it is installed, restart the phone or run:")
+              << QStringLiteral("systemctl --user start harbour-askel-daemon");
         return lines.join(QLatin1Char('\n'));
     }
     if (m_sensorState == NotRunning) {
-        lines << tr("The background service has not run yet. Restart the phone, or run:")
+        lines << tr("The background service was stopped (%1). Restart the phone or run:").arg(
+                     QDateTime::fromString(m_heartbeat, Qt::ISODate).isValid()
+                     ? QLocale().toString(QDateTime::fromString(m_heartbeat, Qt::ISODate), QLocale::ShortFormat)
+                     : QStringLiteral("–"))
               << QStringLiteral("systemctl --user start harbour-askel-daemon");
         return lines.join(QLatin1Char('\n'));
     }
