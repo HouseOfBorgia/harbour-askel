@@ -124,16 +124,19 @@ Item {
         }
     }
 
+    // Tap or drag sideways to inspect a bar. Vertical drags are left to the
+    // page, so the chart does not block scrolling.
     MouseArea {
         anchors.fill: parent
-        preventStealing: true
         function pick(x) {
             var slot = (bars.width + bars.spacing) / 24
             chart.selected = Math.max(0, Math.min(23, Math.floor(x / slot)))
         }
-        onPressed: pick(mouse.x)
         onPositionChanged: pick(mouse.x)
-        onReleased: clearTimer.restart()
+        onReleased: {
+            pick(mouse.x)
+            clearTimer.restart()
+        }
         onCanceled: chart.selected = -1
     }
 
