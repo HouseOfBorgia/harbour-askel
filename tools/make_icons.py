@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Draws Askel's app icon and white UI glyphs with Pillow.
+"""Draws Askel's white UI glyphs with Pillow.
+
+The app icon in app/icons/ is separate artwork, exported from an SVG.
 
 Usage: python3 tools/make_icons.py   (from the project root)
 """
 import math
 import os
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SS = 8  # supersampling factor
@@ -147,62 +149,6 @@ def glyph_check(S):
     return img
 
 
-def lerp(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(len(a)))
-
-
-def hexrgb(h):
-    h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
-
-
-def app_icon(S):
-    W = S * SS
-    stops = [hexrgb("#00E5A0"), hexrgb("#00B4FF"), hexrgb("#7C5CFF")]
-
-    # diagonal gradient background
-    grad = Image.new("RGBA", (W, W))
-    gp = grad.load()
-    for y in range(0, W, 1):
-        for x in range(0, W, 4):
-            t = (x + y) / (2 * W)
-            seg = min(int(t * 2), 1)
-            c = lerp(stops[seg], stops[seg + 1], t * 2 - seg)
-            for k in range(4):
-                if x + k < W:
-                    gp[x + k, y] = c
-
-    mask = Image.new("L", (W, W), 0)
-    ImageDraw.Draw(mask).ellipse((W * 0.03, W * 0.03, W * 0.97, W * 0.97), fill=255)
-    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    img.paste(grad, (0, 0), mask)
-
-    layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    # white progress ring, ~75%
-    ring = W * 0.1
-    box = (W * 0.17, W * 0.17, W * 0.83, W * 0.83)
-    d.arc(box, 0, 360, fill=(255, 255, 255, 70), width=int(ring * 0.75))
-    d.arc(box, -90, 180, fill=WHITE, width=int(ring * 0.75))
-    for ang in (-90, 180):
-        a = math.radians(ang)
-        r = (box[2] - box[0]) / 2 - ring * 0.75 / 2
-        cx, cy = W / 2 + r * math.cos(a), W / 2 + r * math.sin(a)
-        rr = ring * 0.75 / 2
-        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=WHITE)
-    img.alpha_composite(layer)
-
-    # footsteps in the middle
-    fs = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    draw_footsteps(ImageDraw.Draw(fs), W, scale=0.46, ox=W * 0.27, oy=W * 0.27)
-    shadow = fs.copy().filter(ImageFilter.GaussianBlur(W * 0.015))
-    shadow = Image.composite(Image.new("RGBA", (W, W), (0, 0, 60, 90)),
-                             Image.new("RGBA", (W, W), (0, 0, 0, 0)), shadow.split()[3])
-    img.alpha_composite(shadow, (0, int(W * 0.01)))
-    img.alpha_composite(fs)
-    return img
-
-
 def main():
     images = os.path.join(ROOT, "app", "qml", "images")
     os.makedirs(images, exist_ok=True)
@@ -213,13 +159,6 @@ def main():
     }
     for name, fn in glyphs.items():
         finish(fn(96), 96).save(os.path.join(images, name + ".png"))
-
-    big = app_icon(256)
-    for size in (86, 108, 128, 172):
-        out = os.path.join(ROOT, "app", "icons", "%dx%d" % (size, size))
-        os.makedirs(out, exist_ok=True)
-        big.resize((size, size), Image.LANCZOS).save(os.path.join(out, "harbour-askel.png"))
-    big.resize((512, 512), Image.LANCZOS).save(os.path.join(ROOT, "tools", "icon-preview.png"))
 
 
 if __name__ == "__main__":

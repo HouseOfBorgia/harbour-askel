@@ -73,4 +73,5 @@ On the emulator there is no step hardware; use Settings → pull-down →
     mkdir ../build-askel && cd ../build-askel
     sfdk -c target=SailfishOS-5.1.0.11-aarch64 build ../harbour-askel
 
-Icons are drawn by `tools/make_icons.py` (Pillow).
+The UI glyphs are drawn by `tools/make_icons.py` (Pillow). The app icon in
+`app/icons/` is separate artwork, exported from an SVG.
